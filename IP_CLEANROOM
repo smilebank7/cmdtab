@@ -1,0 +1,49 @@
+# CmdTab clean-room source ledger
+
+CmdTab is an independent MIT-licensed macOS window switcher. The project targets user workflow compatibility with common keyboard-driven window switching, while keeping implementation, copy, visuals, and assets original.
+
+## Allowed inputs
+
+Contributors may use only these sources when designing or implementing CmdTab:
+
+- The project plans stored under `.gjc/**/plans/ralplan/**` and `.gjc/**/ultragoal/**`.
+- Apple public documentation for AppKit, SwiftUI, Accessibility, CoreGraphics, ScreenCaptureKit, Carbon hotkeys, XPC, signing, notarization, and related macOS platform APIs.
+- Original requirements written by CmdTab maintainers or users.
+- Empirical observations produced by running CmdTab itself or by manually observing macOS behavior without inspecting third-party implementation materials.
+- New code, text, tests, icons, screenshots, diagrams, names, and UI designs authored specifically for CmdTab.
+
+## Prohibited inputs
+
+Contributors must not copy, port, translate, paraphrase, derive from, or inspect for implementation guidance any non-permissive or proprietary implementation material, including:
+
+- GPL, proprietary, or source-available window-switcher source code.
+- Third-party assets, icons, fonts, screenshots, videos, documentation prose, localization strings, command names, CLI output, settings labels, marketing copy, issue templates, or release notes.
+- Visual trade dress from another app: layouts, colors, iconography, animation timing, screenshots, tables, badges, or branded terminology that could confuse users about affiliation.
+- Private macOS APIs or reverse-engineered system behavior.
+
+## Required contribution attestation
+
+Every pull request that changes product code, tests, docs, assets, dependencies, release tooling, or user-facing text must confirm:
+
+1. I authored this contribution or have the right to submit it under MIT-compatible terms.
+2. I did not copy or derive it from GPL, proprietary, or non-permissive code, assets, text, UI, screenshots, localization, CLI text, or branding.
+3. Any third-party dependency or asset I introduced is MIT-compatible and documented.
+4. I understand that suspiciously similar code, naming, prose, screenshots, or UI will be rejected even if it compiles.
+
+## Review checklist
+
+Reviewers must block changes that:
+
+- Add upstream-shaped names, folders, settings labels, command names, or UI text.
+- Add copied or visually similar assets, screenshots, layouts, color palettes, or product copy.
+- Add GPL or incompatible dependencies, including transitive dependencies.
+- Add fallback behavior that hides missing macOS permissions instead of reporting structured diagnostics.
+- Add product source before this clean-room foundation is present.
+
+## Current clean-room status
+
+- Foundation created before product source: yes.
+- Product source present at foundation creation: no.
+- Original public name: CmdTab.
+- License target: MIT.
+- Supported OS target: macOS 14.0+.

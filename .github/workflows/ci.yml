@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    name: Clean-room foundation
+    runs-on: macos-14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate foundation files
+        run: python3 scripts/check_foundation.py
+
+  swift:
+    name: Swift build and tests
+    runs-on: macos-14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build Swift package
+        run: swift build
+      - name: Run Swift tests
+        run: swift test
+
+  docs:
+    name: Documentation and release skeleton
+    runs-on: macos-14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify release documentation paths
+        run: |
+          test -f README.md
+          test -f docs/RELEASE.md
+          test -f Assets/README.md
+          test -f .github/workflows/release.yml

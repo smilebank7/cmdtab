@@ -1,0 +1,65 @@
+name: Release Skeleton
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version label for the unsigned artifact
+        required: true
+        default: 0.1.0-dev
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-artifact:
+    name: Build unsigned macOS artifact
+    runs-on: macos-14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate clean-room foundation
+        run: python3 scripts/check_foundation.py
+
+      - name: Build Swift package
+        run: swift build
+
+      - name: Run Swift tests
+        run: swift test
+
+      - name: Build release configuration
+        run: swift build -c release
+
+      - name: Prepare unsigned artifact
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          set -euo pipefail
+          artifact_name="CmdTab-${RELEASE_VERSION:-unsigned}"
+          staging_dir="release-staging/${artifact_name}"
+          mkdir -p "$staging_dir"
+          cp .build/release/CmdTab "$staging_dir/CmdTab"
+          cp README.md "$staging_dir/README.md"
+          cp LICENSE "$staging_dir/LICENSE"
+          cp IP_CLEANROOM "$staging_dir/IP_CLEANROOM"
+          cp docs/RELEASE.md "$staging_dir/RELEASE.md"
+          cp Assets/README.md "$staging_dir/ASSET_POLICY.md"
+          /usr/bin/ditto -c -k --keepParent "$staging_dir" "${artifact_name}-unsigned.zip"
+          printf 'ARTIFACT_NAME=%s-unsigned.zip\n' "$artifact_name" >> "$GITHUB_ENV"
+
+      - name: Upload unsigned artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.ARTIFACT_NAME }}
+          if-no-files-found: error
+
+      - name: Signing and notarization placeholder
+        run: |
+          echo "Unsigned artifact prepared."
+          echo "Developer ID signing, notarization, stapling, and publication are intentionally disabled until credentials and app-bundle packaging are configured."

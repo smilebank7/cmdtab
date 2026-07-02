@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode / Swift
+.build/
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.swiftpm/
+
+# Signing and secrets
+.secrets/
+.keys/
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.env
+.env.*
+
+# Logs and temporary artifacts
+*.log
+/tmp/
+artifacts/tmp/
+
+# GJC runtime state
+.gjc/_session-*/
+.gjc/state/
