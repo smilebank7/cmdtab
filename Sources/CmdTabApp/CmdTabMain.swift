@@ -9,8 +9,8 @@ enum CmdTabMain {
     private static var delegate: AppDelegate?
 
     static func main() {
-        if shouldRunCLI(arguments: CommandLine.arguments) {
-            runCLI(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment)
+        if let cliArguments = CLIArgumentRouter().requestArguments(from: CommandLine.arguments) {
+            runCLI(arguments: cliArguments, environment: ProcessInfo.processInfo.environment)
         }
 
         let application = NSApplication.shared
@@ -21,24 +21,25 @@ enum CmdTabMain {
         application.run()
     }
 
-    private static func shouldRunCLI(arguments: [String]) -> Bool {
-        !arguments.dropFirst().isEmpty
+    private static func requiresLivePermissionDiagnostics(arguments: [String]) -> Bool {
+        arguments.dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "diagnostics"
     }
 
     private static func runCLI(arguments: [String], environment: [String: String]) -> Never {
-        let permissionService = MacPermissionService()
+        let permissions = requiresLivePermissionDiagnostics(arguments: arguments) ?
+            MacPermissionService().diagnostics() :
+            LocalCLIService.defaultPermissionDiagnostics
         let service = LocalCLIService(
             appVersion: bundleValue("CFBundleShortVersionString", defaultValue: "0.1.0"),
             buildNumber: bundleValue("CFBundleVersion", defaultValue: "0"),
             macOSVersion: ProcessInfo.processInfo.operatingSystemVersionString,
             settings: SettingsStore.fromEnvironment(environment),
-            permissions: permissionService.diagnostics(),
+            permissions: permissions,
             generatedAt: Date()
         )
         let request = CLIRequest(arguments: arguments, environment: environment)
         let response = service.executeSynchronously(request)
-        writeJSON(response)
-        exit(response.exitCode)
+        exit(writeJSON(response))
     }
 
     private static func bundleValue(_ key: String, defaultValue: String) -> String {
@@ -49,16 +50,18 @@ enum CmdTabMain {
         return value
     }
 
-    private static func writeJSON(_ response: CLIResponse) {
+    private static func writeJSON(_ response: CLIResponse) -> Int32 {
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             var data = try encoder.encode(response)
             data.append(0x0A)
             FileHandle.standardOutput.write(data)
+            return response.exitCode
         } catch {
             let fallback = #"{"schemaVersion":1,"exitCode":70,"payload":{"status":"error"},"error":{"code":"cli.encodingFailed","message":"Failed to encode CLI response.","remediation":"Report this CmdTab release diagnostics failure.","details":{}}}"# + "\n"
             FileHandle.standardError.write(Data(fallback.utf8))
+            return 70
         }
     }
 }

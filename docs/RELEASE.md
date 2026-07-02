@@ -17,7 +17,7 @@ Before cutting a release candidate:
 1. Confirm `IP_CLEANROOM` is still present and matches the contribution policy.
 2. Confirm every product change has a clean-room attestation in review.
 3. Confirm new dependencies, if any, are MIT-compatible and documented.
-4. Confirm CLI/IPC behavior remains local-only and has structured errors through `CLIErrorSchema`.
+4. Confirm G005 CLI/IPC behavior remains local-only and emits versioned JSON with stable `CLIErrorSchema` error codes.
 5. Confirm `ReleaseDiagnostics` includes app version, build number, macOS version, settings, permission diagnostics, and blocking issues.
 6. Confirm denied permissions are visible to users and automation instead of being silently downgraded.
 7. Confirm all screenshots, icons, diagrams, and release images are original CmdTab materials.
@@ -92,7 +92,7 @@ Screenshots for release notes must be captured from the CmdTab app built from th
 
 Block the release when any of the following are true:
 
-- `ReleaseDiagnostics.blockingIssues` contains an unresolved permission or readiness issue for advertised behavior.
+- `ReleaseDiagnostics.readinessBlockerCodes` contains unresolved metadata, settings, permission, or readiness issues for advertised behavior.
 - CLI/IPC requires network access or exposes a listener.
 - signing or notarization is claimed without command evidence.
 - release assets are missing, externally derived, or visually confusingly similar to another app.

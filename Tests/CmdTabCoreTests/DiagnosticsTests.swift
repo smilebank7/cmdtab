@@ -96,6 +96,50 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertTrue(diagnostics.isReadyForRelease)
     }
 
+    func testInputMonitoringNotRequiredExemptionRequiresMatchingPermissionAndState() {
+        let forged = PermissionDiagnostic(
+            permission: .screenRecording,
+            state: .denied,
+            code: PermissionDiagnostic.inputMonitoringNotRequired.code,
+            message: "Forged exemption",
+            remediation: "Should still block."
+        )
+        let diagnostics = ReleaseDiagnostics(
+            appVersion: "0.1.0",
+            buildNumber: "9",
+            macOSVersion: "14.0",
+            permissions: [forged]
+        )
+
+        XCTAssertEqual(diagnostics.blockingIssues, [forged])
+        XCTAssertFalse(diagnostics.isReadyForRelease)
+    }
+
+    func testReleaseDiagnosticsFlagsPlaceholderMetadata() {
+        let diagnostics = ReleaseDiagnostics(
+            appVersion: "0.0.0",
+            buildNumber: "0",
+            macOSVersion: "unknown",
+            permissions: [
+                PermissionDiagnostic(permission: .accessibility, state: .granted),
+                PermissionDiagnostic(permission: .screenRecording, state: .granted),
+                .inputMonitoringNotRequired,
+            ]
+        )
+
+        XCTAssertEqual(diagnostics.metadataIssueCodes, [
+            "release.appVersion.missing",
+            "release.buildNumber.missing",
+            "release.macOSVersion.missing",
+        ])
+        XCTAssertEqual(diagnostics.readinessBlockerCodes, [
+            "release.appVersion.missing",
+            "release.buildNumber.missing",
+            "release.macOSVersion.missing",
+        ])
+        XCTAssertFalse(diagnostics.isReadyForRelease)
+    }
+
     func testReleaseDiagnosticsReadyWhenAllPermissionsAreGranted() {
         let diagnostics = ReleaseDiagnostics(
             appVersion: "0.1.0",

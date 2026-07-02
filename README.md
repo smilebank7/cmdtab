@@ -15,7 +15,7 @@ CmdTab has completed its clean-room foundation and now contains a native SwiftPM
 - Accessibility diagnostics and structured focus errors;
 - local-only CLI/IPC seams for status and diagnostics, with no network listener.
 
-The CLI/IPC surface is intentionally local. `CLIRequest`, `CLIResponse`, and `CLIErrorSchema` model command input, structured payloads, exit codes, remediation, and failure details for an on-device helper path. Release status is reported through `ReleaseDiagnostics`, including app version, build number, macOS version, settings, generated time, and explicit permission blockers.
+The G005 CLI/IPC surface is intentionally local and uses versioned JSON responses. `CLIRequest`, `CLIResponse`, and `CLIErrorSchema` model command input, schema version, structured payloads, exit codes, stable error codes, remediation, and failure details for an on-device helper path. Release status is reported through `ReleaseDiagnostics`, including app version, build number, macOS version, settings, generated time, and explicit permission blockers.
 
 ## Platform target
 
@@ -44,7 +44,7 @@ No telemetry is planned for the MVP.
 
 ## Release diagnostics
 
-Release builds must keep permission and readiness failures visible instead of hiding them behind successful packaging. A release candidate is not ready when `ReleaseDiagnostics.blockingIssues` contains denied, restricted, unknown, or not-determined permissions needed by the candidate's advertised behavior.
+Release builds must keep permission and readiness failures visible instead of hiding them behind successful packaging. A release candidate is not ready when `ReleaseDiagnostics.readinessBlockerCodes` contains missing metadata, invalid settings, or denied, restricted, unknown, or not-determined permissions needed by the candidate's advertised behavior.
 
 Diagnostics shown to users, maintainers, or automation should include:
 

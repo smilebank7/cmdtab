@@ -39,7 +39,10 @@ public struct PermissionDiagnostic: Codable, Equatable, Sendable {
     )
 
     public var blocksRelease: Bool {
-        code != Self.inputMonitoringNotRequired.code && !state.allowsFeatureUse
+        let isInputMonitoringNotRequired = permission == .inputMonitoring &&
+            state == .unknown &&
+            code == Self.inputMonitoringNotRequired.code
+        return !isInputMonitoringNotRequired && !state.allowsFeatureUse
     }
 
 
@@ -136,16 +139,21 @@ public struct ReleaseDiagnostics: Codable, Equatable, Sendable {
 
     public var metadataIssueCodes: [String] {
         var issues: [String] = []
-        if appVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if Self.isMissingMetadata(appVersion, placeholderValues: ["0.0.0", "unknown"]) {
             issues.append("release.appVersion.missing")
         }
-        if buildNumber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if Self.isMissingMetadata(buildNumber, placeholderValues: ["0", "unknown"]) {
             issues.append("release.buildNumber.missing")
         }
-        if macOSVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if Self.isMissingMetadata(macOSVersion, placeholderValues: ["unknown"]) {
             issues.append("release.macOSVersion.missing")
         }
         return issues
+    }
+
+    private static func isMissingMetadata(_ value: String, placeholderValues: Set<String>) -> Bool {
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return normalized.isEmpty || placeholderValues.contains(normalized)
     }
 
     public var settingsIssueCodes: [String] {

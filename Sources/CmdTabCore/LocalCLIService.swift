@@ -1,5 +1,47 @@
 import Foundation
 
+public struct CLIArgumentRouter: Sendable {
+    public static let ignoredAppLaunchPrefixes = ["-psn_"]
+    public static let ignoredAppLaunchOptionsWithValues = [
+        "-ApplePersistenceIgnoreState",
+        "--ApplePersistenceIgnoreState",
+        "-NSDocumentRevisionsDebugMode",
+        "--NSDocumentRevisionsDebugMode",
+    ]
+
+    public init() {}
+
+    public func requestArguments(from processArguments: [String]) -> [String]? {
+        let executable = processArguments.first ?? "cmdtab"
+        let cliTokens = filteredCLITokens(from: Array(processArguments.dropFirst()))
+        guard !cliTokens.isEmpty else { return nil }
+        return [executable] + cliTokens
+    }
+
+    private func filteredCLITokens(from tokens: [String]) -> [String] {
+        var filtered: [String] = []
+        var index = 0
+        while index < tokens.count {
+            let token = tokens[index].trimmingCharacters(in: .whitespacesAndNewlines)
+            if token.isEmpty {
+                index += 1
+                continue
+            }
+            if Self.ignoredAppLaunchPrefixes.contains(where: { token.hasPrefix($0) }) {
+                index += 1
+                continue
+            }
+            if Self.ignoredAppLaunchOptionsWithValues.contains(token) {
+                index += 2
+                continue
+            }
+            filtered.append(token)
+            index += 1
+        }
+        return filtered
+    }
+}
+
 public struct LocalCLIService: CLIService, Sendable {
     public static let schemaVersion = CLIResponse.currentSchemaVersion
     public static let supportedCommands = ["diagnostics", "help", "version"]
@@ -48,6 +90,18 @@ public struct LocalCLIService: CLIService, Sendable {
             )
         }
 
+        guard Self.supportedCommands.contains(command) else {
+            return failure(
+                code: "cli.unsupportedCommand",
+                message: "Unsupported command: \(command).",
+                remediation: "Run cmdtab help to list supported commands.",
+                details: [
+                    "command": command,
+                    "supportedCommands": Self.supportedCommands.joined(separator: ",")
+                ]
+            )
+        }
+
         guard parseResult.remainingArguments.isEmpty else {
             return failure(
                 code: "cli.invalidRequest",
@@ -68,18 +122,9 @@ public struct LocalCLIService: CLIService, Sendable {
         case "help":
             return success(payload: helpPayload(command: command))
         default:
-            return failure(
-                code: "cli.unsupportedCommand",
-                message: "Unsupported command: \(command).",
-                remediation: "Run cmdtab help to list supported commands.",
-                details: [
-                    "command": command,
-                    "supportedCommands": Self.supportedCommands.joined(separator: ",")
-                ]
-            )
+            preconditionFailure("Supported command dispatch drifted from supportedCommands.")
         }
     }
-
     public func releaseDiagnostics(environment: [String: String] = [:]) -> ReleaseDiagnostics {
         ReleaseDiagnostics(
             appVersion: appVersion,
