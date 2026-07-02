@@ -48,7 +48,7 @@ A release is not notarized until Apple accepts the submission. A release is not 
 
 ## Unsigned artifact flow
 
-The GitHub Actions release skeleton performs a safe default flow:
+The GitHub Actions release workflow performs a safe default flow:
 
 1. Check out the repository.
 2. Run the foundation policy check.
@@ -57,7 +57,7 @@ The GitHub Actions release skeleton performs a safe default flow:
 5. Copy the SwiftPM executable artifact into a staging directory.
 6. Add release documentation and asset policy notes to the staging directory.
 7. Compress the staging directory.
-8. Upload the archive as an unsigned artifact.
+8. Upload the archive as a workflow artifact and as a GitHub Release download.
 
 Unsigned artifacts are for maintainer inspection, smoke testing, and future packaging work. They are not a public signed installer.
 

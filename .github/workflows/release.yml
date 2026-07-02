@@ -1,4 +1,4 @@
-name: Release Skeleton
+name: Release
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   unsigned-artifact:
@@ -34,32 +34,115 @@ jobs:
       - name: Build release configuration
         run: swift build -c release
 
-      - name: Prepare unsigned artifact
+      - name: Resolve release metadata
         shell: bash
         env:
-          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          artifact_name="CmdTab-${RELEASE_VERSION:-unsigned}"
-          staging_dir="release-staging/${artifact_name}"
-          mkdir -p "$staging_dir"
-          cp .build/release/CmdTab "$staging_dir/CmdTab"
-          cp README.md "$staging_dir/README.md"
-          cp LICENSE "$staging_dir/LICENSE"
-          cp IP_CLEANROOM "$staging_dir/IP_CLEANROOM"
-          cp docs/RELEASE.md "$staging_dir/RELEASE.md"
-          cp Assets/README.md "$staging_dir/ASSET_POLICY.md"
-          /usr/bin/ditto -c -k --keepParent "$staging_dir" "${artifact_name}-unsigned.zip"
-          printf 'ARTIFACT_NAME=%s-unsigned.zip\n' "$artifact_name" >> "$GITHUB_ENV"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag_name="${GITHUB_REF_NAME}"
+            release_version="${tag_name#v}"
+          else
+            release_version="${INPUT_VERSION:-0.1.0-dev}"
+            tag_name="v${release_version}"
+          fi
+          safe_version="$(printf '%s' "$release_version" | tr -cd 'A-Za-z0-9._-')"
+          if [[ -z "$safe_version" ]]; then
+            echo "Version contains no safe filename characters." >&2
+            exit 1
+          fi
+          artifact_name="CmdTab-${safe_version}-macos-arm64-unsigned.zip"
+          staging_dir="release-staging/CmdTab-${safe_version}"
+          {
+            printf 'RELEASE_VERSION=%s\n' "$release_version"
+            printf 'TAG_NAME=%s\n' "$tag_name"
+            printf 'ARTIFACT_NAME=%s\n' "$artifact_name"
+            printf 'STAGING_DIR=%s\n' "$staging_dir"
+          } >> "$GITHUB_ENV"
 
-      - name: Upload unsigned artifact
+      - name: Prepare unsigned artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$STAGING_DIR"
+          cp .build/release/CmdTab "$STAGING_DIR/CmdTab"
+          cp README.md "$STAGING_DIR/README.md"
+          cp LICENSE "$STAGING_DIR/LICENSE"
+          cp IP_CLEANROOM "$STAGING_DIR/IP_CLEANROOM"
+          cp docs/RELEASE.md "$STAGING_DIR/RELEASE.md"
+          cp Assets/README.md "$STAGING_DIR/ASSET_POLICY.md"
+          cat > "$STAGING_DIR/INSTALL.txt" <<'EOF'
+          CmdTab unsigned SwiftPM artifact
+
+          This archive contains an unsigned, non-notarized CmdTab executable built by GitHub Actions.
+          It is intended for source-level inspection and smoke testing while app-bundle signing/notarization is not configured.
+
+          Run from Terminal after extracting:
+            chmod +x CmdTab
+            ./CmdTab version
+            ./CmdTab diagnostics
+
+          Public end-user distribution still requires Developer ID signing and Apple notarization.
+          EOF
+          /usr/bin/ditto -c -k --keepParent "$STAGING_DIR" "$ARTIFACT_NAME"
+
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ env.ARTIFACT_NAME }}
           if-no-files-found: error
 
-      - name: Signing and notarization placeholder
+      - name: Write release notes
+        shell: bash
         run: |
-          echo "Unsigned artifact prepared."
-          echo "Developer ID signing, notarization, stapling, and publication are intentionally disabled until credentials and app-bundle packaging are configured."
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          # CmdTab ${RELEASE_VERSION} unsigned build
+
+          This GitHub Actions build provides an unsigned, non-notarized macOS arm64 SwiftPM executable archive for inspection and smoke testing.
+
+          Included:
+          - CmdTab executable
+          - MIT license
+          - clean-room source ledger
+          - release guide
+          - asset policy
+
+          Not included yet:
+          - signed .app bundle
+          - Apple notarization
+          - installer package
+
+          Verification in this workflow:
+          - clean-room foundation check
+          - swift build
+          - swift test
+          - swift build -c release
+          EOF
+
+      - name: Publish GitHub Release download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$ARTIFACT_NAME" --clobber
+            gh release edit "$TAG_NAME" \
+              --title "CmdTab ${RELEASE_VERSION} unsigned build" \
+              --notes-file release-notes.md \
+              --prerelease
+          else
+            gh release create "$TAG_NAME" "$ARTIFACT_NAME" \
+              --target "$GITHUB_SHA" \
+              --title "CmdTab ${RELEASE_VERSION} unsigned build" \
+              --notes-file release-notes.md \
+              --prerelease
+          fi
+
+      - name: Signing and notarization status
+        run: |
+          echo "Unsigned artifact uploaded to workflow artifacts and GitHub Releases."
+          echo "Developer ID signing, notarization, stapling, and signed app-bundle publication remain disabled until credentials and packaging are configured."

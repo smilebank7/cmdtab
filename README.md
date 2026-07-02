@@ -65,7 +65,7 @@ Release maintainers should provide these inputs only through GitHub Actions secr
 - Apple ID issuer, key ID, and App Store Connect API key for `notarytool`;
 - bundle identifier and hardened runtime entitlements when an app bundle packaging step exists.
 
-The release workflow in this repository is a safe skeleton: it builds and tests on macOS, prepares unsigned SwiftPM artifacts, and documents where signing/notarization steps belong. It must not require secrets by default and must not publish notarized claims unless stapling or notarization has actually completed.
+The release workflow builds and tests on GitHub-hosted macOS, uploads the unsigned SwiftPM archive as a workflow artifact, and publishes the same archive as a GitHub Release download. It must not require secrets by default and must not publish notarized claims unless stapling or notarization has actually completed.
 
 ## Assets and screenshots
 

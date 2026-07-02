@@ -37,7 +37,7 @@ final class WindowModelProviderTests: XCTestCase {
                 processIdentifier: 502,
                 localizedName: "CmdTab Test Browser",
                 bundleIdentifier: "dev.cmdtab.browser-fixture",
-                iconData: Data([1, 2, 3]),
+                iconData: Data([1, 2, 3])
             ),
         ]
 
